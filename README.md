@@ -84,7 +84,17 @@ These errors are consistent with the confusion matrices: errors concentrate betw
 
 ---
 
-## 4. Repository Structure
+## 4. Dataset Provenance, Repository Structure & Reproduction
+
+### Dataset Source (`LC25000`)
+The 15,000 lung histopathology images (`lung_n`, `lung_aca`, `lung_scc`; 5,000 images per class, 768×768 JPEG, CC-BY-4.0) originate from the **LC25000** dataset released by Andrew A. Borkowski et al. (James A. Haley Veterans' Hospital, Tampa, Florida):
+* **Official Zenodo Archive (DOI):** https://doi.org/10.5281/zenodo.14998042 (`https://zenodo.org/records/14998042`)
+* **Official Author Repository:** https://github.com/tampapath/lung_colon_image_set
+* **Dataset Descriptor Paper:** https://arxiv.org/abs/1912.12142
+
+Place the extracted lung image folders under `data/lung_image_sets/{lung_n,lung_aca,lung_scc}` (or `data/{train,val,test}/{lung_n,lung_aca,lung_scc}`).
+
+### Repository Structure
 ```text
 ├── src_en/
 │   ├── models.py                   # Shared CNN definitions, seeding, and path utilities
@@ -102,6 +112,15 @@ These errors are consistent with the confusion matrices: errors concentrate betw
 │   └── hybrid_confusion_matrices_en.png
 ├── requirements.txt
 └── README.md
+```
+
+### Step-by-Step Reproduction
+```bash
+pip install -r requirements.txt
+python src_en/01_prepare_data.py
+python src_en/02_train_models.py
+python src_en/03_gradcam_analysis.py
+python src_en/04_hybrid_classifiers.py
 ```
 
 ---
