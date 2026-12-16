@@ -11,6 +11,10 @@ __pycache__/
 .venv/
 venv/
 
+# Local course submission bundle
+abgabe/
+*.zip
+
 # OS metadata
 .DS_Store
 Thumbs.db
