@@ -1,0 +1,4 @@
+Hybrid_Model,CV_Macro_F1 (%),Accuracy (%),Precision (%),Recall (%),Macro_F1 (%),ROC_AUC (%),Test_Errors,Adeno_as_Normal,Best_Params,Fit_Time_Sec
+DenseNet121 + RBF-SVM,99.9,96.97,96.96,96.97,96.96,99.55,91,6,"{'clf__C': 10.0, 'clf__gamma': 'scale'}",44.15
+DenseNet121 + HistGradientBoosting,100.0,96.77,96.77,96.77,96.75,99.59,97,19,"{'clf__learning_rate': 0.05, 'clf__max_iter': 150}",287.75
+DenseNet121 + RandomForest,100.0,96.53,96.55,96.53,96.52,99.24,104,10,"{'clf__max_depth': None, 'clf__n_estimators': 200}",35.45

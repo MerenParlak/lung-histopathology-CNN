@@ -1,0 +1,5 @@
+Experiment,Architecture,Split_Strategy,Params_M,Val_F1 (%),Accuracy (%),Precision (%),Recall (%),F1_Score (%),Adeno_as_Normal,Duration_Min
+Custom_CNN_leaky,Custom_CNN,Leaky (Random Split),0.39,98.0,98.2,98.2,98.2,98.2,0,4.75
+Custom_CNN_leakfree,Custom_CNN,Leak-Free (Group Split),0.39,95.21,95.63,95.75,95.63,95.58,41,4.75
+DenseNet121_leaky,DenseNet121,Leaky (Random Split),6.96,100.0,100.0,100.0,100.0,100.0,0,8.91
+DenseNet121_leakfree,DenseNet121,Leak-Free (Group Split),6.96,98.6,96.73,96.72,96.73,96.73,10,9.18
