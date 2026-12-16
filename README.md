@@ -1,6 +1,6 @@
 # Leakage-Free Lung Histopathology Classification on LC25000
 
-> **Note:** Undergraduate coursework project for the Molecular Biotechnology program at Turkish-German University. This repository reproduces a lung histopathology CNN benchmark on the LC25000 dataset and evaluates the impact of slide-level data leakage, Grad-CAM explainability, and hybrid CNN + ML classifiers.
+> **Note:** Undergraduate coursework project for the Molecular Biotechnology program at Turkish-German University. This repository critically reproduces and extends the lung histopathology CNN benchmark of **Baranwal, Doravari & Kachhoria (2021)** on the LC25000 dataset, quantifying the impact of slide-level data leakage while adding Grad-CAM explainability and leak-free hybrid CNN + ML classifiers.
 
 ---
 
@@ -11,10 +11,10 @@ The **LC25000** dataset contains 15,000 H&E-stained lung histopathology images e
 * **Lung Adenocarcinoma (`lung_aca`)**
 * **Lung Squamous Cell Carcinoma (`lung_scc`)**
 
-Although 15,000 images are provided, the dataset was constructed by applying random rotations and flips to **750 unique microscopy slides** (250 prototypes per class) to generate 20 augmented copies per slide, without releasing source slide identifiers. Standard image-level random splits (`80/20`) leak rotated and mirrored duplicates of the exact same tissue slide across training and test sets (**Type-1 Data Leakage**). Consequently, early benchmark studies (e.g., 2020–2021 literature) report near-perfect **99%–100%** accuracy that reflects slide memorization rather than true histological generalization.
+Although 15,000 images are provided, the dataset was constructed by applying random rotations and flips to **750 unique microscopy slides** (250 prototypes per class) to generate 20 augmented copies per slide, without releasing source slide identifiers (**Borkowski et al., 2019**). Standard image-level random splits (`80/20`) leak rotated and mirrored duplicates of the exact same tissue slide across training and test sets (**Type-1 Data Leakage**). Consequently, early benchmark studies—such as our primary reference study by **Baranwal, Doravari & Kachhoria (2021)**, which reported **99.4% (Cross-Entropy)** and **99.08% (Triplet Loss + KNN)** on `DenseNet121` (up to **99.7%** on `Inception-ResNetV2`) using a 2-way `80/20` image-level split—reflect slide memorization rather than true histological generalization.
 
 ### Project Overview
-1. **Literature Baseline Replication:** Reproduces standard image-level random splitting on **DenseNet121**, confirming the inflated **100.00%** test accuracy reported in early benchmarks.
+1. **Reference Baseline Replication (`Baranwal et al., 2021`):** Reproduces standard image-level random splitting on **DenseNet121**, confirming the inflated **99.4%–100.00%** test accuracy reported under leaky evaluation.
 2. **Rotation-Invariant Slide Clustering (`src_en/01_prepare_data.py`):** Extracts concentric radial intensity profiles and RGB statistics invariant to rotation and mirroring, grouping the 15,000 images back into **750 slide clusters** via Ward-linkage Agglomerative Clustering.
 3. **Leak-Free 3-Way Evaluation Protocol (`StratifiedGroupKFold`):** Ensures all images of a given slide cluster reside exclusively in either `train` (~70%), `val` (~10%), or `test` (~20%) with balanced class distributions. Checkpoints are selected strictly on `val` Macro-F1 to prevent test-set selection leakage.
 4. **Architecture & Capacity Comparison (`src_en/02_train_models.py`):** Compares a lightweight 4-block CNN trained from scratch (**Custom CNN**, `0.39M` parameters) against pre-trained **DenseNet121** (`6.96M` parameters) across both leaky and leak-free splits.
@@ -43,10 +43,10 @@ Although 15,000 images are provided, the dataset was constructed by applying ran
 | **DenseNet121 + RandomForest** | 96.53 | 96.55 | 96.53 | 96.52 | 99.24 | 104 | **35.45** |
 
 ### Key Findings
-* **Reproducing the Literature Illusion:** Under standard random splitting, `DenseNet121` achieves **100.00%** accuracy, replicating the inflated scores reported in early LC25000 literature.
+* **Reproducing the Reference Paper Illusion (`Baranwal et al., 2021`):** Under standard random splitting, `DenseNet121` achieves **100.00%** accuracy, replicating the near-perfect scores reported by Baranwal et al. (`99.4%` with Cross-Entropy; `99.08%` with Triplet Loss + KNN on a 2-way `80/20` split). Notably, KNN classification on leaked splits is doubly vulnerable because nearest-neighbor lookup matches a test patch directly to its rotated sibling in the training set.
 * **True Generalization Gap:** Once slide-level leakage is removed (with stratified 3-way group splits and validation-based checkpoint selection), `DenseNet121` drops by **3.27 percentage points** to **96.73%** (`Macro-F1: 96.73%`), and `Custom CNN` drops by **2.57 percentage points** to **95.63%** (`Macro-F1: 95.58%`).
 * **Cross-Study Comparison Pitfall:** A leaky 0.39M-parameter `Custom CNN` (`98.20%`) appears to outperform a leak-free 6.96M-parameter `DenseNet121` (`96.73%`), illustrating why leakage control is essential for fair benchmarking.
-* **Decision Boundary Geometry:** Tuned `RBF-SVM` (`C=10.0, gamma='scale'`) achieves **96.97%** accuracy (`Macro-F1: 96.96%`, `91` errors), slightly outperforming the end-to-end linear head (`96.73%`) and reducing `Adeno -> Normal` false negatives from **10** down to **6**.
+* **Leak-Free Hybrid Embeddings vs. Leaky Triplet + KNN:** Unlike Baranwal et al.'s leaky `DenseNet121 + Triplet + KNN` pipeline (`99.08%`, which actually scored slightly below their Cross-Entropy baseline of `99.4%`), our leak-free group-CV tuned `DenseNet121 + RBF-SVM` (`C=10.0, gamma='scale'`) achieves **96.97%** accuracy (`Macro-F1: 96.96%`, `91` errors) on unseen slides, slightly improving over the end-to-end linear head (`96.73%`) and reducing `Adeno -> Normal` false negatives from **10** down to **6**.
 
 ---
 
@@ -102,3 +102,13 @@ These errors are consistent with the confusion matrices: errors concentrate betw
 │   └── hybrid_confusion_matrices_en.png
 ├── requirements.txt
 └── README.md
+```
+
+---
+
+## 5. References
+
+1. **Baranwal, N., Doravari, P., & Kachhoria, R. (2021).** *Classification of Histopathology Images of Lung Cancer Using Convolutional Neural Network (CNN).* arXiv preprint `arXiv:2112.13553` (also in *Disruptive Developments in Biomedical Applications*, CRC Press, 2022). https://doi.org/10.48550/arXiv.2112.13553
+2. **Borkowski, A. A., Bui, M. M., Thomas, L. B., Wilson, C. P., DeLand, L. A., & Mastorides, S. M. (2019).** *Lung and Colon Cancer Histopathological Image Dataset (LC25000).* arXiv preprint `arXiv:1912.12142`. https://doi.org/10.48550/arXiv.1912.12142
+3. **Huang, G., Liu, Z., Van Der Maaten, L., & Weinberger, K. Q. (2017).** *Densely Connected Convolutional Networks.* Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pp. 4700–4708.
+4. **Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017).** *Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization.* Proceedings of the IEEE International Conference on Computer Vision (ICCV), pp. 618–626.
