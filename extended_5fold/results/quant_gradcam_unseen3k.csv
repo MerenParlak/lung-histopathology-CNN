@@ -1,0 +1,4 @@
+Architecture,Train_Protocol,N_Eval,Acc_Pct,Mean_Conf_Pct,ECE_Pct,Tissue_Attn_Pct,Nuclear_Attn_Pct,Nuclear_Enrichment_x,Bg_Spillover_All_Pct,Bg_Spillover_LumenTiles_Pct,Border_Ring_Attn_Pct,Rot90_Equiv_PearsonR,Rot90_Equiv_IoU20_Pct,Del_Top15_Drop_Pct,Del_Rand15_Drop_Pct,Faithfulness_Selectivity_Pct
+Custom_CNN,leakfree,2998,93.96,91.52,3.25,77.79,27.8,0.859,22.21,35.21,38.89,0.914,62.11,8.73,0.93,7.8
+ResNet50,leakfree,2998,96.7,93.88,2.82,83.62,30.74,1.06,16.38,25.78,19.75,0.603,36.16,5.85,1.73,4.12
+DenseNet121,leakfree,2998,96.13,94.34,2.2,82.58,30.1,1.021,17.42,27.48,31.56,0.848,55.29,5.06,3.25,1.81

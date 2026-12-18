@@ -1,6 +1,8 @@
 # Leakage-Free Lung Histopathology Classification on LC25000
 
 > **Note:** Undergraduate coursework project for the Molecular Biotechnology program at Turkish-German University. This repository critically reproduces and extends the lung histopathology CNN benchmark of **Baranwal, Doravari & Kachhoria (2021)** on the LC25000 dataset, quantifying the impact of slide-level data leakage while adding Grad-CAM explainability and leak-free hybrid CNN + ML classifiers.
+>
+> **Extended 5-Fold Audit:** In addition to the initial single-split coursework study (Sections 1–4), `extended_5fold/` provides a **5-fold `LC25000-clean` source-group-disjoint benchmark** (`Custom CNN`, `ResNet50`, `DenseNet121`, 4 hybrid classifiers, exact McNemar tests) together with a **Quantitative H&E Deconvolution Grad-CAM & Top-15% Superpixel Deletion Audit** exposing slide-memorization redundancy — see **[Section 5](#5-extended-5-fold-lc25000-clean-audit--causal-grad-cam-memorization-proof)**.
 
 ---
 
@@ -110,6 +112,11 @@ Place the extracted lung image folders under `data/lung_image_sets/{lung_n,lung_
 │   ├── gradcam_comparison_en.png
 │   ├── gradcam_errors_en.png
 │   └── hybrid_confusion_matrices_en.png
+├── extended_5fold/                 # 5-fold LC25000-clean benchmark & causal Top-15% Grad-CAM audit
+│   ├── data/lc25000_image_groups.csv
+│   ├── src/                        # 5-fold training, statistical tests & H&E deconvolution Grad-CAM scripts
+│   ├── results/                    # Per-fold & summary CSVs, McNemar & Wilcoxon JSON reports
+│   └── figures/                    # 300-DPI 5-fold & causal superpixel deletion figures (fig1–fig5)
 ├── requirements.txt
 └── README.md
 ```
@@ -125,9 +132,83 @@ python src_en/04_hybrid_classifiers.py
 
 ---
 
-## 5. References
+## 5. Extended 5-Fold `LC25000-clean` Audit & Causal Grad-CAM Memorization Proof
+
+To eliminate any residual clustering noise from unsupervised radial heuristics and move beyond single-split estimates, `extended_5fold/` re-evaluates all 15,000 lung tiles using the manually verified **`LC25000-clean`** source-tile group annotations (**Batchkala, Li & Rittscher, 2025**) under a nested 3-way (`~70% train / 10% val / 20% test`) **5-fold cross-validation** protocol (`15,000` pooled out-of-fold test predictions).
+
+### 5.1 Source-Tile Contamination Audit & 5-Fold CNN / Hybrid Benchmark
+
+Matching all 15,000 lung tiles against `LC25000-clean` maps the dataset to **740 unique source tissue captures** (`249 lung_n`, `243 lung_aca`, `248 lung_scc`; median `20` tiles/group):
+* **Image-Level Random 5-Fold Split:** **100.00%** of test tiles share an underlying source capture with the training fold.
+* **Unsupervised Radial-Ring Clustering (`src_en/01_prepare_data.py`):** Achieves `NMI = 0.9477` (`ARI = 0.7483`), but leaves **27.64%** residual test-tile overlap because `Augmentor` performs zoom-cropping after non-orthogonal rotations, altering peripheral pixel rings.
+* **`LC25000-clean` Group-Disjoint 5-Fold Split:** Enforces **0.00%** source-group overlap across `train`, `val`, and `test`.
+
+| Architecture | Params (M) | 5-Fold Protocol | Accuracy (% ± SD) | Macro-F1 (% ± SD) | ROC-AUC (% ± SD) | 95% Cluster CI (%) | `Adeno → Normal` FN (/5,000) |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| `Custom CNN` (4-Block) | 0.39 | Leaky (Random) | 98.37 ± 0.14 | 98.37 ± 0.14 | 99.91 ± 0.03 | [97.60, 98.98] | 3 |
+| `Custom CNN` (4-Block) | 0.39 | **Leak-Free (Group)** | **94.61 ± 1.38** | **94.60 ± 1.40** | **99.27 ± 0.57** | **[93.16, 96.02]** | **41** |
+| `ResNet50` (Pre-trained) | 23.51 | Leaky (Random) | 99.98 ± 0.03 | 99.98 ± 0.03 | 100.00 ± 0.00 | [99.95, 100.00] | 2 |
+| `ResNet50` (Pre-trained) | 23.51 | **Leak-Free (Group)** | **96.85 ± 0.86** | **96.84 ± 0.87** | **99.52 ± 0.52** | **[95.74, 97.91]** | **16** |
+| `DenseNet121` (Pre-trained) | 6.96 | Leaky (Random) | 99.99 ± 0.01 | 99.99 ± 0.01 | 100.00 ± 0.00 | [99.97, 100.00] | 0 |
+| `DenseNet121` (Pre-trained) | 6.96 | **Leak-Free (Group)** | **97.55 ± 1.33** | **97.55 ± 1.33** | **99.68 ± 0.32** | **[96.59, 98.45]** | **8** |
+
+* **Architectural Generalization (`Exact McNemar Test`, `n = 15,000`):** Despite having **3.4× fewer parameters** than `ResNet50` (`6.96M` vs. `23.51M`), leak-free `DenseNet121` significantly outperforms both `Custom CNN` (`+2.94%`, `618` vs. `177` discordant tiles, `p < 0.0001`) and `ResNet50` (`+0.71%`, `237` vs. `131` discordant tiles, `p < 0.0001`), while cutting malignant `Adenocarcinoma → Normal` false negatives fivefold (`8` vs. `41`, `p < 0.0001`).
+* **Post-Hoc Hybrid Heads Under Full 5-Fold CV:** Across all 15,000 out-of-fold predictions on leak-free `1024-D` `DenseNet121` embeddings, secondary classifiers (`RBF-SVM`: `97.56 ± 1.49%`; `KNN`: `97.69 ± 1.93%`; `RandomForest`: `97.39 ± 1.53%`; `HistGradBoost`: `97.29 ± 1.73%` with only `3` `Adeno → Normal` FN) show **no statistically significant accuracy gain** over the end-to-end linear head (`97.55%`, McNemar `p = 1.00` for `RBF-SVM` vs. linear; `p = 0.1127` vs. `KNN`), whereas `KNN` exhibits the highest inter-fold variance (`±1.93%`) and lowest `ROC-AUC` (`98.55%` vs. `99.68%`) once augmented twins are isolated.
+
+![5-Fold Accuracy Drop and Contamination Audit](extended_5fold/figures/fig1_leakage_and_5fold_drop.png)
+
+![Pooled 15,000-Tile Out-of-Fold Confusion Matrices](extended_5fold/figures/fig2_pooled_confusion_matrices.png)
+
+---
+
+### 5.2 Quantitative H&E Deconvolution Grad-CAM & Top-15% Superpixel Deletion Audit (Memorization vs. True Learning)
+
+A common argument in medical imaging studies is that if a 99.9%-accurate model's Grad-CAM heatmap highlights cell nuclei rather than empty background, the model is not relying on data leakage. To test this claim quantitatively (`extended_5fold/src/05_quant_gradcam_memorization.py`), we segmented every test tile via **Ruifrok–Johnston H&E optical-density color deconvolution** into **Hematoxylin-rich nuclear chromatin**, **Eosin-rich cytoplasm/stroma**, **empty non-tissue lumen**, and an **outer 12% peripheral crop-border ring**, and evaluated both:
+1. All **2,998 unseen Fold-0 leak-free test tiles**, and
+2. The **575 strictly held-out intersection files (`T_both = Test_leaky ∩ Test_leakfree`)** — exact image files never seen during training by *any* checkpoint, whose underlying source slides were **memorized** by `Leaky` models (`~14` rotated twins in training) but **completely unseen** by `Leak-Free` models (`0` twins in training).
+
+| Architecture | Evaluation Cohort | Training | Nuclear Focus % (`NER`) | Empty Lumen Spillover % | Outer Border % | 90° Rot. CAM IoU % | Top-15% / Rand-15% Patch Deletion Drop (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Custom CNN` (0.39M) | Unseen Fold-0 (`n = 2,998`) | Leak-Free | 27.80 (`0.86×`) | 35.21 | 38.89 | 62.11 | 8.73 / 0.93 |
+| `ResNet50` (23.51M) | Unseen Fold-0 (`n = 2,998`) | Leak-Free | 30.74 (`1.06×`) | 25.78 | 19.75 | 36.16 | 5.85 / 1.73 |
+| `DenseNet121` (6.96M) | Unseen Fold-0 (`n = 2,998`) | Leak-Free | 30.10 (`1.02×`) | 27.48 | 31.56 | 55.29 | 5.06 / 3.25 |
+| `Custom CNN` (0.39M) | Matched `T_both` (`n = 575`) | Leaky | 28.83 (`0.93×`) | 33.44 | 36.33 | 55.92 | 9.30 / 2.07 |
+| `Custom CNN` (0.39M) | Matched `T_both` (`n = 575`) | Leak-Free | 28.76 (`0.86×`) | 35.49 | 38.96 | 61.94 | 8.00 / 0.80 |
+| `ResNet50` (23.51M) | Matched `T_both` (`n = 575`) | **Leaky** | **31.77 (`1.08×`)** | 25.53 | 18.12 | 37.23 | **1.86** / 0.77 |
+| `ResNet50` (23.51M) | Matched `T_both` (`n = 575`) | **Leak-Free** | **31.70 (`1.06×`)** | 26.34 | 19.66 | 37.03 | **6.08** / 1.74 |
+| `DenseNet121` (6.96M) | Matched `T_both` (`n = 575`) | **Leaky** | **30.94 (`1.03×`)** | 27.96 | 31.59 | 55.97 | **2.61** / 1.72 |
+| `DenseNet121` (6.96M) | Matched `T_both` (`n = 575`) | **Leak-Free** | **30.97 (`1.02×`)** | 28.26 | 31.34 | 55.90 | **5.02** / 3.45 |
+
+#### Key Findings from the Top-15% Causal Occlusion Audit
+1. **Static Grad-CAM Cannot Detect Augmentation Data Leakage:** On the exact same 575 held-out files (`T_both`), leaked `DenseNet121` (`100.00%` accuracy) and leak-free `DenseNet121` (`95.83%`) allocate **virtually identical Grad-CAM saliency to Hematoxylin-stained cell nuclei** (`30.94%` vs. `30.97%`, paired Wilcoxon `p = 0.83`; `ResNet50`: `31.77%` vs. `31.70%`, `p = 0.17`). Memorizing slide-specific nuclear constellations still illuminates nuclei, making visual heatmap inspection blind to slide leakage.
+2. **Top-15% Superpixel Deletion Exposes Whole-Tile Memorization Redundancy:** When the **top 15.3% (`30/196`) highest-Grad-CAM `16×16` patches** are occluded with tile-mean RGB color:
+   * In **Leak-Free** `ResNet50` and `DenseNet121` (genuinely unseen slides), erasing the primary diagnostic focus drops prediction confidence by **`6.08%`** and **`5.02%`** (far exceeding random 15% patch occlusion at `1.74%` and `3.45%`), confirming causal reliance on localized diagnostic morphology.
+   * In **Leaky** `ResNet50` and `DenseNet121` (rotated twins of memorized training slides), erasing the top-15% Grad-CAM hotspot barely affects confidence (**only `1.86%` and `2.61%` drop**, paired Wilcoxon **`p = 1.20 × 10⁻¹⁰`** and **`p = 3.46 × 10⁻⁶`**, alongside worse Expected Calibration Error: `3.76%` vs. `2.76%` and `3.21%` vs. `2.29%`). High-capacity leaked networks memorize redundant whole-tile slide signatures, recognizing the training capture even from the remaining 85% of the patch.
+3. **Background Shortcut Spillover & Rotation Equivariance (`n = 2,998` Unseen Tiles):** Scratch `Custom CNN` (`0.39M`) spills **35.21%** of its saliency into empty non-tissue lumina and **38.89%** into outer rotation-crop borders (`Nuclear Enrichment Ratio = 0.86× < 1.0`), whereas pretrained `ResNet50` and `DenseNet121` enrich focus on nuclear chromatin (`NER = 1.06×` and `1.02×`, `p < 0.0001`). Under `90°` slide rotation, `DenseNet121` maintains substantially higher spatial CAM equivariance than `ResNet50` (`Top-20% IoU: 55.29%` vs. `36.16%`, Pearson `r = 0.848` vs. `0.603`, `p < 0.0001`).
+
+![Quantitative H&E Grad-CAM and Superpixel Deletion Audit](extended_5fold/figures/fig5_quant_gradcam_audit.png)
+
+![3-Architecture Leak-Free Grad-CAM Comparison](extended_5fold/figures/fig3_gradcam_3arch.png)
+
+### 5.3 Reproducing the Extended 5-Fold Audit
+```bash
+python extended_5fold/src/01_build_clean_folds.py
+python extended_5fold/src/02_run_5fold_cnn.py
+python extended_5fold/src/03_run_5fold_hybrid_and_stats.py
+python extended_5fold/src/04_generate_figures.py
+python extended_5fold/src/05_quant_gradcam_memorization.py
+```
+
+---
+
+## 6. References
 
 1. **Baranwal, N., Doravari, P., & Kachhoria, R. (2021).** *Classification of Histopathology Images of Lung Cancer Using Convolutional Neural Network (CNN).* arXiv preprint `arXiv:2112.13553` (also in *Disruptive Developments in Biomedical Applications*, CRC Press, 2022). https://doi.org/10.48550/arXiv.2112.13553
 2. **Borkowski, A. A., Bui, M. M., Thomas, L. B., Wilson, C. P., DeLand, L. A., & Mastorides, S. M. (2019).** *Lung and Colon Cancer Histopathological Image Dataset (LC25000).* arXiv preprint `arXiv:1912.12142`. https://doi.org/10.48550/arXiv.1912.12142
-3. **Huang, G., Liu, Z., Van Der Maaten, L., & Weinberger, K. Q. (2017).** *Densely Connected Convolutional Networks.* Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pp. 4700–4708.
-4. **Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017).** *Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization.* Proceedings of the IEEE International Conference on Computer Vision (ICCV), pp. 618–626.
+3. **Batchkala, G., Li, B., & Rittscher, J. (2025).** *Evaluating Histopathology Foundation Models for Few-Shot Tissue Clustering: An Application to LC25000 Augmented Dataset Cleaning.* In *Data Engineering in Medical Imaging (DEMI)*, Lecture Notes in Computer Science, Springer, pp. 11–21. https://doi.org/10.1007/978-3-031-73748-0_2
+4. **He, K., Zhang, X., Ren, S., & Sun, J. (2016).** *Deep Residual Learning for Image Recognition.* IEEE CVPR, pp. 770–778.
+5. **Huang, G., Liu, Z., Van Der Maaten, L., & Weinberger, K. Q. (2017).** *Densely Connected Convolutional Networks.* IEEE CVPR, pp. 4700–4708.
+6. **Dietterich, T. G. (1998).** *Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms.* Neural Computation, 10(7), 1895–1923.
+7. **Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017).** *Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization.* IEEE ICCV, pp. 618–626.
+8. **Ruifrok, A. C., & Johnston, D. A. (2001).** *Quantification of Histochemical Staining by Color Deconvolution.* Analytical and Quantitative Cytology and Histology, 23(4), 291–299.
+9. **Petsiuk, V., Das, A., & Saenko, K. (2018).** *RISE: Randomized Input Sampling for Explanation of Black-Box Models.* British Machine Vision Conference (BMVC).

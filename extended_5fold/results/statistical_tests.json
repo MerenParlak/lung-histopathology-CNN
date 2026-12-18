@@ -1,0 +1,103 @@
+{
+  "mcnemar_overall_15k": {
+    "DenseNet121_vs_CustomCNN_leakfree": {
+      "n_samples": 15000,
+      "a_only_correct": 618,
+      "b_only_correct": 177,
+      "discordant_total": 795,
+      "acc_a_pct": 97.5533,
+      "acc_b_pct": 94.6133,
+      "diff_a_minus_b_pct": 2.94,
+      "chi2_cc": 243.522,
+      "p_exact": 5.3588105219881666e-58
+    },
+    "ResNet50_vs_CustomCNN_leakfree": {
+      "n_samples": 15000,
+      "a_only_correct": 592,
+      "b_only_correct": 257,
+      "discordant_total": 849,
+      "acc_a_pct": 96.8467,
+      "acc_b_pct": 94.6133,
+      "diff_a_minus_b_pct": 2.2333,
+      "chi2_cc": 131.3969,
+      "p_exact": 3.3214962182838956e-31
+    },
+    "DenseNet121_vs_ResNet50_leakfree": {
+      "n_samples": 15000,
+      "a_only_correct": 237,
+      "b_only_correct": 131,
+      "discordant_total": 368,
+      "acc_a_pct": 97.5533,
+      "acc_b_pct": 96.8467,
+      "diff_a_minus_b_pct": 0.7067,
+      "chi2_cc": 29.9592,
+      "p_exact": 3.578182478206536e-08
+    },
+    "DenseNet121_RBFSVM_vs_DenseNet121_Linear_leakfree": {
+      "n_samples": 15000,
+      "a_only_correct": 72,
+      "b_only_correct": 71,
+      "discordant_total": 143,
+      "acc_a_pct": 97.56,
+      "acc_b_pct": 97.5533,
+      "diff_a_minus_b_pct": 0.0067,
+      "chi2_cc": 0.0,
+      "p_exact": 1.0
+    },
+    "DenseNet121_RBFSVM_vs_DenseNet121_KNN_leakfree": {
+      "n_samples": 15000,
+      "a_only_correct": 55,
+      "b_only_correct": 74,
+      "discordant_total": 129,
+      "acc_a_pct": 97.56,
+      "acc_b_pct": 97.6867,
+      "diff_a_minus_b_pct": -0.1267,
+      "chi2_cc": 2.5116,
+      "p_exact": 0.11265741611168027
+    }
+  },
+  "leakage_optimism_gaps_acc_pct": {
+    "Custom_CNN": 3.76,
+    "ResNet50": 3.13,
+    "DenseNet121": 2.44
+  },
+  "hybrid_knn_vs_svm_leakage_gap_acc_pct": {
+    "KNN_gap": 2.28,
+    "RBF_SVM_gap": 2.39
+  },
+  "adeno_not_normal_mcnemar_5k": {
+    "DenseNet121_vs_CustomCNN": {
+      "n_samples": 5000,
+      "a_only_correct": 33,
+      "b_only_correct": 0,
+      "discordant_total": 33,
+      "acc_a_pct": 99.84,
+      "acc_b_pct": 99.18,
+      "diff_a_minus_b_pct": 0.66,
+      "chi2_cc": 31.0303,
+      "p_exact": 2.3283064365386963e-10
+    },
+    "ResNet50_vs_CustomCNN": {
+      "n_samples": 5000,
+      "a_only_correct": 30,
+      "b_only_correct": 5,
+      "discordant_total": 35,
+      "acc_a_pct": 99.68,
+      "acc_b_pct": 99.18,
+      "diff_a_minus_b_pct": 0.5,
+      "chi2_cc": 16.4571,
+      "p_exact": 2.2361520677804947e-05
+    },
+    "DenseNet121_RBFSVM_vs_DenseNet121_Linear": {
+      "n_samples": 5000,
+      "a_only_correct": 4,
+      "b_only_correct": 5,
+      "discordant_total": 9,
+      "acc_a_pct": 99.82,
+      "acc_b_pct": 99.84,
+      "diff_a_minus_b_pct": -0.02,
+      "chi2_cc": 0.0,
+      "p_exact": 1.0
+    }
+  }
+}

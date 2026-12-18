@@ -1,0 +1,40 @@
+{
+  "total_images": 15000,
+  "total_clean_groups": 740,
+  "groups_per_class": {
+    "lung_n": 249,
+    "lung_aca": 243,
+    "lung_scc": 248
+  },
+  "group_size_min": 3,
+  "group_size_median": 20.0,
+  "group_size_mean": 20.27,
+  "group_size_max": 46,
+  "leaky_test_img_contamination_mean_pct": 100.0,
+  "leaky_test_img_contamination_sd_pct": 0.0,
+  "leaky_test_group_contamination_mean_pct": 100.0,
+  "leakfree_test_img_contamination_pct": 0.0,
+  "radial_clustering_audit": {
+    "per_class": {
+      "lung_n": {
+        "ARI": 0.6802,
+        "NMI": 0.9277,
+        "FMI": 0.6826
+      },
+      "lung_aca": {
+        "ARI": 0.7584,
+        "NMI": 0.9513,
+        "FMI": 0.7602
+      },
+      "lung_scc": {
+        "ARI": 0.8064,
+        "NMI": 0.9641,
+        "FMI": 0.8085
+      }
+    },
+    "mean_ARI": 0.7483,
+    "mean_NMI": 0.9477,
+    "mean_FMI": 0.7504,
+    "residual_test_contamination_pct": 27.64
+  }
+}
